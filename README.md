@@ -2,7 +2,7 @@
 
 Apollo 외부 Vehicle MCU의 Zephyr application과 out-of-tree DTS overlay다.
 TC397 CPU0에서 Zephyr kernel, shell, UART monitor를 실행한다. Safety Island용
-`../zephyr` 4.1 소스를 공유하고 `../zephyr_hsoc_src`와 같은 module overlay 구조를 사용한다.
+`../zephyr` 4.4 소스를 공유하고 `../zephyr_hsoc_src`와 같은 module overlay 구조를 사용한다.
 
 ## 빌드와 실행
 
@@ -24,7 +24,7 @@ scripts/build/build_vmcu_silkit.sh --bootstrap
 
 기본 ELF는 Yocto deploy image 디렉터리의 `zephyr-vmcu-tc397.elf`다.
 `meta-hsoc-auto-solutions`의 `zephyr-vmcu` recipe가 기존 `../zephyr`를
-빌드 작업 디렉터리에 복사하고 `compat/zephyr-4.1.patch`를 적용한다.
+빌드 작업 디렉터리에 복사하고 `compat/zephyr-4.4.patch`를 적용한다.
 공유 Zephyr checkout은 수정하지 않는다. 별도 Zephyr 다운로드, west workspace,
 호스트 Python venv는 필요하지 않으며 TriCore GCC와 Python 의존성도 Yocto가 관리한다.
 QEMU는 `hsoc-stack/tools/qemu`의 `qemu-apollo-native` 산출물을 사용한다.

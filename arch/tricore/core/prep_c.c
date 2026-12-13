@@ -17,6 +17,8 @@
  */
 
 #include <kernel_internal.h>
+#include <zephyr/arch/common/init.h>
+#include <zephyr/arch/common/xip.h>
 
 /**
  *
@@ -27,8 +29,8 @@
 
 void z_prep_c(void)
 {
-	z_bss_zero();
-	z_data_copy();
+	arch_bss_zero();
+	arch_data_copy();
 
 	z_cstart();
 	CODE_UNREACHABLE;

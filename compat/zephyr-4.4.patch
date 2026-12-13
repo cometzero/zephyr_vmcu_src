@@ -1,124 +1,106 @@
-Subject: [PATCH] zephyr: connect out-of-tree TriCore port to 4.1 core
+Subject: [PATCH] zephyr: connect out-of-tree TriCore port to 4.4 core
 
-Upstream-Status: Inappropriate [workspace shared Zephyr 4.1 compatibility]
+Upstream-Status: Inappropriate [workspace shared Zephyr 4.4 compatibility]
 
-Dispatch the external architecture, select its GCC ABI flags and backport
+Dispatch the external architecture, select its GCC ABI flags and adapt
 the shell bitfield layout required by the TriCore ABI. Applied only to a
 disposable vMCU build copy, never to the shared Safety Island checkout.
 
 diff --git a/cmake/compiler/gcc/target.cmake b/cmake/compiler/gcc/target.cmake
-index f2f6a96e369b..ed01e00752ad 100644
+index 4b20e398981c..501715d456cb 100644
 --- a/cmake/compiler/gcc/target.cmake
 +++ b/cmake/compiler/gcc/target.cmake
-@@ -77,6 +77,8 @@ elseif("${ARCH}" STREQUAL "sparc")
-   include(${CMAKE_CURRENT_LIST_DIR}/target_sparc.cmake)
+@@ -77,4 +77,6 @@ elseif("${ARCH}" STREQUAL "sparc")
  elseif("${ARCH}" STREQUAL "mips")
    include(${CMAKE_CURRENT_LIST_DIR}/target_mips.cmake)
 +elseif("${ARCH}" STREQUAL "tricore")
 +  include(${ZEPHYR_ZEPHYR_VMCU_SRC_MODULE_DIR}/cmake/target_tricore.cmake)
  elseif("${ARCH}" STREQUAL "xtensa")
    include(${CMAKE_CURRENT_LIST_DIR}/target_xtensa.cmake)
- endif()
 diff --git a/include/zephyr/arch/arch_inlines.h b/include/zephyr/arch/arch_inlines.h
-index 0f32159e2f1b..b3e4cc6685fe 100644
+index c61c7f58cdb1..d31ca15cc610 100644
 --- a/include/zephyr/arch/arch_inlines.h
 +++ b/include/zephyr/arch/arch_inlines.h
-@@ -30,6 +30,8 @@
- #include <zephyr/arch/mips/arch_inlines.h>
+@@ -31,4 +31,6 @@
  #elif defined(CONFIG_ARCH_POSIX)
  #include <zephyr/arch/posix/arch_inlines.h>
 +#elif defined(CONFIG_TRICORE)
 +#include <zephyr/arch/tricore/arch_inlines.h>
  #elif defined(CONFIG_SPARC)
  #include <zephyr/arch/sparc/arch_inlines.h>
- #endif
 diff --git a/include/zephyr/arch/cpu.h b/include/zephyr/arch/cpu.h
-index 1e107512fa2a..7b0b97f8b21e 100644
+index b3dec587e505..49b2fc102d76 100644
 --- a/include/zephyr/arch/cpu.h
 +++ b/include/zephyr/arch/cpu.h
-@@ -29,6 +29,8 @@
- #include <zephyr/arch/mips/arch.h>
+@@ -30,4 +30,6 @@
  #elif defined(CONFIG_ARCH_POSIX)
  #include <zephyr/arch/posix/arch.h>
 +#elif defined(CONFIG_TRICORE)
 +#include <zephyr/arch/tricore/arch.h>
  #elif defined(CONFIG_SPARC)
  #include <zephyr/arch/sparc/arch.h>
- #endif
 diff --git a/include/zephyr/arch/structs.h b/include/zephyr/arch/structs.h
-index 703ec81f889c..ec13d3090b1b 100644
+index 1ea694cb4fe2..77343b52dc45 100644
 --- a/include/zephyr/arch/structs.h
 +++ b/include/zephyr/arch/structs.h
-@@ -29,6 +29,8 @@
- #include <zephyr/arch/riscv/structs.h>
- #elif defined(CONFIG_ARM)
- #include <zephyr/arch/arm/structs.h>
+@@ -32,4 +32,6 @@
+ #elif defined(CONFIG_X86) && !defined(CONFIG_X86_64)
+ #include <zephyr/arch/x86/ia32/structs.h>
 +#elif defined(CONFIG_TRICORE)
 +#include <zephyr/arch/tricore/structs.h>
- #else
- 
- /* Default definitions when no architecture specific definitions exist. */
+ #elif defined(CONFIG_XTENSA)
+ #include <zephyr/arch/xtensa/structs.h>
 diff --git a/include/zephyr/linker/linker-tool-gcc.h b/include/zephyr/linker/linker-tool-gcc.h
-index 32319a41543a..72740e394948 100644
+index d21524bc5420..c033fce97d09 100644
 --- a/include/zephyr/linker/linker-tool-gcc.h
 +++ b/include/zephyr/linker/linker-tool-gcc.h
-@@ -59,6 +59,8 @@
- 	/* Not needed */
+@@ -58,4 +58,6 @@
  #elif defined(CONFIG_SPARC)
  	OUTPUT_FORMAT("elf32-sparc")
 +#elif defined(CONFIG_TRICORE)
 +	OUTPUT_FORMAT("elf32-tricore")
- #else
- 	#error Arch not supported.
- #endif
+ #elif defined(CONFIG_RX)
+ 	OUTPUT_FORMAT("elf32-rx-le")
 diff --git a/include/zephyr/shell/shell.h b/include/zephyr/shell/shell.h
-index 5115e35339be..adc22dd8d1d6 100644
+index 7348fb157cfc..90cefd1e4040 100644
 --- a/include/zephyr/shell/shell.h
 +++ b/include/zephyr/shell/shell.h
-@@ -773,6 +773,7 @@ struct shell_backend_config_flags {
- 	uint32_t mode_delete :1; /*!< Operation mode of backspace key */
+@@ -924,4 +924,5 @@ struct shell_backend_config_flags {
  	uint32_t use_colors  :1; /*!< Controls colored syntax */
  	uint32_t use_vt100   :1; /*!< Controls VT100 commands usage in shell */
 +	uint32_t _reserved   :26;
  };
  
- BUILD_ASSERT((sizeof(struct shell_backend_config_flags) == sizeof(uint32_t)),
-@@ -792,14 +793,15 @@ BUILD_ASSERT((sizeof(struct shell_backend_config_flags) == sizeof(uint32_t)),
- };
- 
- struct shell_backend_ctx_flags {
-+	uint32_t last_nl      :8; /*!< Last received new line character */
- 	uint32_t processing   :1; /*!< Shell is executing process function */
- 	uint32_t tx_rdy       :1;
- 	uint32_t history_exit :1; /*!< Request to exit history mode */
--	uint32_t last_nl      :8; /*!< Last received new line character */
- 	uint32_t cmd_ctx      :1; /*!< Shell is executing command */
- 	uint32_t print_noinit :1; /*!< Print request from not initialized shell */
+@@ -951,4 +952,5 @@ struct shell_backend_ctx_flags {
  	uint32_t sync_mode    :1; /*!< Shell in synchronous mode */
  	uint32_t handle_log   :1; /*!< Shell is handling logger backend */
 +	uint32_t _reserved    :17;
  };
  
- BUILD_ASSERT((sizeof(struct shell_backend_ctx_flags) == sizeof(uint32_t)),
 diff --git a/include/zephyr/toolchain/common.h b/include/zephyr/toolchain/common.h
-index c84328365fd3..186436dbd8f1 100644
+index 83e7e46cac8b..c76f0b6f8179 100644
 --- a/include/zephyr/toolchain/common.h
 +++ b/include/zephyr/toolchain/common.h
-@@ -92,7 +92,7 @@
- 
+@@ -77,5 +77,6 @@
+   #if defined(CONFIG_X86) || defined(CONFIG_ARM) || defined(CONFIG_ARM64) || \
+ 	defined(CONFIG_RISCV) || defined(CONFIG_XTENSA) || defined(CONFIG_MIPS) || \
+-	defined(CONFIG_ARCH_POSIX) || defined(CONFIG_RX) || defined(CONFIG_OPENRISC)
++	defined(CONFIG_ARCH_POSIX) || defined(CONFIG_RX) || defined(CONFIG_OPENRISC) || \
++	defined(CONFIG_TRICORE)
+     #define   ALIGN(x)    .balign   x
+   #elif defined(CONFIG_ARC)
+@@ -125,5 +126,5 @@
    #elif defined(CONFIG_ARCH_POSIX)
  
 -  #elif defined(CONFIG_SPARC)
 +  #elif defined(CONFIG_SPARC) || defined(CONFIG_TRICORE)
  
      #define PERFOPT_ALIGN .align  4
- 
 diff --git a/include/zephyr/toolchain/gcc.h b/include/zephyr/toolchain/gcc.h
-index e003cd2c26f7..4e9ad065b7dd 100644
+index af1ad4d4c187..c7de87489e45 100644
 --- a/include/zephyr/toolchain/gcc.h
 +++ b/include/zephyr/toolchain/gcc.h
-@@ -133,6 +133,17 @@
- #endif
+@@ -134,4 +134,15 @@
  
  /* Unaligned access */
 +#ifdef CONFIG_TRICORE
@@ -134,17 +116,13 @@ index e003cd2c26f7..4e9ad065b7dd 100644
 +#else
  #define UNALIGNED_GET(g)						\
  __extension__ ({							\
- 	struct  __attribute__((__packed__)) {				\
-@@ -140,6 +151,7 @@ __extension__ ({							\
- 	} *__g = (__typeof__(__g)) (g);					\
+@@ -141,4 +152,5 @@ __extension__ ({							\
  	__g->__v;							\
  })
 +#endif
  
  
- #if (__GNUC__ >= 7) && (defined(CONFIG_ARM) || defined(CONFIG_ARM64))
-@@ -587,6 +599,16 @@ do {                                                                    \
- 		"\n\t.equ\t" #name "," #value       \
+@@ -613,4 +625,14 @@ do {                                                                    \
  		"\n\t.type\t" #name ",#object")
  
 +#elif defined(CONFIG_TRICORE)
@@ -159,4 +137,3 @@ index e003cd2c26f7..4e9ad065b7dd 100644
 +		"\n\t.type\t" #name ",@object")
  #else
  #error processor architecture not supported
- #endif
